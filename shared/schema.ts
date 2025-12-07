@@ -1,18 +1,49 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const syllabusResultSchema = z.object({
+  instructorInfo: z.object({
+    name: z.string().optional(),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+    department: z.string().optional(),
+  }).optional(),
+  officeHours: z.array(z.object({
+    day: z.string().optional(),
+    time: z.string().optional(),
+    location: z.string().optional(),
+  })).optional(),
+  gradingBreakdown: z.array(z.object({
+    component: z.string(),
+    percentage: z.string(),
+  })).optional(),
+  majorDeadlines: z.array(z.object({
+    title: z.string(),
+    date: z.string(),
+    description: z.string().optional(),
+  })).optional(),
+  weeklyTopics: z.array(z.object({
+    week: z.string(),
+    topic: z.string(),
+    readings: z.string().optional(),
+  })).optional(),
+  coursePolicies: z.array(z.object({
+    title: z.string(),
+    description: z.string(),
+  })).optional(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export type SyllabusResult = z.infer<typeof syllabusResultSchema>;
+
+export const extractRequestSchema = z.object({
+  text: z.string().min(1, "Syllabus text is required"),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type ExtractRequest = z.infer<typeof extractRequestSchema>;
+
+export const extractResponseSchema = z.object({
+  success: z.boolean(),
+  data: syllabusResultSchema.optional(),
+  error: z.string().optional(),
+});
+
+export type ExtractResponse = z.infer<typeof extractResponseSchema>;
